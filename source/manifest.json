@@ -1,7 +1,7 @@
 {
 	"name": "Image Pair Vote",
-	"author": "Dobility",
-	"version": "2.0.0",
+	"author": "Shobhit Kumar Prabhakar",
+	"version": "1.0.6",
 	"supportedFieldTypes": [
 		"text"
 	],

@@ -1,51 +1,152 @@
 # Image Pair Vote (SurveyCTO field plug-in)
 
-This custom SurveyCTO field plug-in shows two images side by side and lets the respondent vote for one option by tapping the button under the image.
+This custom SurveyCTO field plug-in displays two images side by side and lets the respondent choose one option by tapping the button under the image. It is designed for image-pair, post-pair, conjoint-style, A/B, or forced-choice tasks where the XLSForm already knows which two image files should be shown.
 
-## What this plug-in is for
+The plug-in is used on a `text` field. The stored answer can be either a numeric code (`1`, `2`, or `0`) or the selected button label.
 
-Use this when your XLSForm already computes which two image filenames should be shown (for example with `pulldata()` from a `stimuli_manifest.csv` file), and you want to present those two images as a forced choice.
+## Repository contents
 
-## Parameters
+| Path | Purpose |
+| --- | --- |
+| `source/template.html` | SurveyCTO plug-in HTML template. |
+| `source/style.css` | Styling for the two-column image layout and buttons. |
+| `source/script.js` | Plug-in behavior, answer storage, image fallback handling, and metadata. |
+| `image-pair-vote.fieldplugin.zip` | Packaged plug-in file to upload to SurveyCTO. |
+| `sample.xlsx` | Demo XLSForm showing several ways to call the plug-in. |
 
-Add this plug-in to a `text` field and configure it with `custom-image-pair-vote(...)` style parameters.
+## When to use it
 
-| Key | Required | Description |
-| --- | --- | --- |
-| `left_image` | Yes | Filename/path for the left image (for example from a calculate field). |
-| `right_image` | Yes | Filename/path for the right image. |
-| `labels` | No | Comma-separated button labels for left and right buttons. Default: `Option 1,Option 2`. |
-| `top_text` | No | Text above both images. |
-| `left_text` | No | Text above the left image. |
-| `right_text` | No | Text above the right image. |
-| `bypass` | No | If provided, shows a third “none/skip” button below both options. |
-| `data_format` | No | `numeric` (default) stores `1`, `2`, or `0` (bypass). `string` stores the selected label text. |
+Use this plug-in when you want a respondent to choose between two image-based options, such as:
 
-## Answer values stored
+- choosing which WhatsApp post they would share;
+- comparing two ad creatives, cards, screenshots, memes, or message designs;
+- running a simple A/B preference task;
+- showing randomized image filenames produced by `calculate` fields or `pulldata()`.
 
-- Default (`data_format = numeric`):
-  - `1` when left option is chosen
-  - `2` when right option is chosen
-  - `0` when bypass is chosen
-- With `data_format = string`:
-  - stores the label text of the selected button
+The plug-in does not randomize stimuli by itself. Randomization should be handled in the XLSForm, then passed into the plug-in through the `left_image` and `right_image` parameters.
 
-## Example appearance
+## XLSForm usage
+
+Add a `text` question and set its `appearance` to `custom-image-pair-vote(...)`.
 
 ```text
 custom-image-pair-vote(
   left_image='${left_filename}',
   right_image='${right_filename}',
-  labels='Image A,Image B',
-  top_text='Which post is more convincing?',
+  labels='Post A,Post B',
+  top_text='Which post would you choose to share in a WhatsApp group?',
   left_text='Post A',
   right_text='Post B',
   bypass='Neither'
 )
 ```
 
-## Notes for SurveyCTO media files
+## Parameters
 
-- Upload all referenced images with the form.
-- If you pass just a filename (e.g. `HIND_NEG_01_crude_HIGH_jagran.png`), the plug-in will try both that filename directly and `jr://images/<filename>` as a fallback on device.
-- You can generate those filenames from `pulldata()` against your CSV manifest.
+| Key | Required | Description |
+| --- | --- | --- |
+| `left_image` | Yes | Filename, relative path, or URL for the left image. This can be a literal filename or a reference such as `${left_filename}`. |
+| `right_image` | Yes | Filename, relative path, or URL for the right image. |
+| `labels` | No | Comma-separated labels for the left and right buttons. Default: `Option 1,Option 2`. |
+| `top_text` | No | Text shown above the two images. |
+| `left_text` | No | Text shown above the left image. |
+| `right_text` | No | Text shown above the right image. |
+| `bypass` | No | If provided, displays a third button below both images. Example: `Neither`, `Skip`, or `Cannot decide`. |
+| `data_format` | No | Use `numeric` or omit for numeric storage. Use `string` to store selected label text. |
+
+## Stored answer values
+
+With the default numeric format:
+
+| Respondent action | Stored answer |
+| --- | --- |
+| Selects the left image | `1` |
+| Selects the right image | `2` |
+| Selects the bypass button | `0` |
+
+With `data_format='string'`, the plug-in stores the selected button label. For example, if `labels='Share,Do not share'`, selecting the left option stores `Share`. If the bypass button is selected, the bypass text is stored.
+
+The plug-in also stores metadata with the image filenames and displayed texts joined by `|`, which can help with audit trails when images are selected dynamically.
+
+## Examples
+
+### Basic numeric response
+
+```text
+custom-image-pair-vote(
+  left_image='HIND_NEG_01_crude_HIGH_jagran.png',
+  right_image='POLI_NEG_02_journalistic_HIGH_jagran.png',
+  labels='Post A,Post B',
+  top_text='Which content would you choose to share?',
+  left_text='Post A',
+  right_text='Post B',
+  bypass='Neither'
+)
+```
+
+### Store labels instead of numeric codes
+
+```text
+custom-image-pair-vote(
+  left_image='HIND_NEG_01_crude_HIGH_jagran.png',
+  right_image='POLI_NEG_02_journalistic_HIGH_jagran.png',
+  labels='Share this,Share that',
+  top_text='Which message is more shareable?',
+  left_text='Message 1',
+  right_text='Message 2',
+  bypass='Cannot decide',
+  data_format='string'
+)
+```
+
+### No bypass option
+
+Omit the `bypass` parameter when respondents must choose one of the two images.
+
+```text
+custom-image-pair-vote(
+  left_image='HIND_NEG_01_crude_HIGH_jagran.png',
+  right_image='POLI_NEG_02_journalistic_HIGH_jagran.png',
+  labels='Left image,Right image',
+  top_text='Please select one image.',
+  left_text='Left',
+  right_text='Right'
+)
+```
+
+### Filenames from calculate fields
+
+```text
+calculate | left_filename  | calculation: 'HIND_NEG_01_crude_HIGH_jagran.png'
+calculate | right_filename | calculation: 'POLI_NEG_02_journalistic_HIGH_jagran.png'
+text      | image_vote     | appearance: custom-image-pair-vote(left_image='${left_filename}', right_image='${right_filename}', labels='A,B', top_text='Choose one', bypass='Neither')
+```
+
+For larger studies, the calculate fields can use `pulldata()` against a CSV manifest.
+
+## Media file notes
+
+- Upload every referenced image with the form media.
+- Filename-only values are supported. If a value such as `HIND_NEG_01_crude_HIGH_jagran.png` is passed, the plug-in first tries that filename directly and then tries `jr://images/HIND_NEG_01_crude_HIGH_jagran.png` as a SurveyCTO/ODK media fallback.
+- Already resolved values such as `jr://...`, `http://...`, `https://...`, `data:...`, `file://...`, and absolute paths are used as-is.
+- Avoid commas in button labels because `labels` is split on a comma.
+
+## Demo XLSForm
+
+`sample.xlsx` includes examples for:
+
+- a direct numeric image-pair vote;
+- storing the selected label text with `data_format='string'`;
+- a forced-choice version with no bypass button;
+- passing image filenames from `calculate` fields;
+- running the plug-in inside a repeat group.
+
+## Packaging
+
+To update the packaged plug-in after editing files in `source/`, zip the contents of `source/` into `image-pair-vote.fieldplugin.zip`. The zip should contain the plug-in files at the root of the archive, not inside an extra folder.
+
+## Limitations
+
+- The plug-in expects exactly two button labels in the `labels` parameter.
+- The question type should be `text`.
+- Randomization, balancing, and manifest lookup should be implemented in the XLSForm.

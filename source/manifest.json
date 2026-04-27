@@ -1,0 +1,10 @@
+{
+	"name": "Image Pair Vote",
+	"author": "Dobility",
+	"version": "2.0.0",
+	"supportedFieldTypes": [
+		"text"
+	],
+	"hideDefaultRequiredMessage": false,
+	"hideDefaultConstraintMessage": false
+}
